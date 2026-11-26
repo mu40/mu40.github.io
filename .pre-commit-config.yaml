@@ -1,0 +1,31 @@
+---
+repos:
+  - repo: https://github.com/crate-ci/typos
+    rev: v1.52.2
+    hooks:
+      - id: typos
+        args: [--force-exclude]
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: local
+    hooks:
+      - id: vnu
+        name: vnu
+        entry: vnu --Werror --also-check-css
+        language: system
+        files: \.(html?|xht(ml)?|css)$
+      - id: biome
+        name: biome
+        entry: biome ci --files-ignore-unknown=true --no-errors-on-unmatched
+        language: system
+        files: \.(css|json)$
+
+  - repo: https://github.com/djlint/djLint
+    rev: v1.54.1
+    hooks:
+      - id: djlint
+        args: [--quiet]

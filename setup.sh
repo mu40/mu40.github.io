@@ -1,64 +1,35 @@
 #!/bin/sh
 
-# Set up a virtual Python environment and linters for development.
+# Set up local linters and the Git hook for development.
 
 set -e
 cd "$(dirname "$0")"
-venv_dir='.venv'
-github='https://github.com'
-python="${1:-python3}"
-
-
-# Virtual environment.
-if ! "$venv_dir/bin/python" -c 'import pip' 2>/dev/null; then
-    "$python" -m venv --clear "$venv_dir"
-    "$venv_dir/bin/python" -m pip install -U pip
-fi
-. "$venv_dir/bin/activate"
-
-
-# Packages.
-pip install -r requirements.txt
-
-
-# Static Biome linter and formatter.
-f="$venv_dir/bin/biome"
-if [ ! -x "$f" ]; then
-    url="$github/biomejs/biome/releases/latest/download/biome-linux-x64-musl"
-    curl -fLo "$f.temp" "$url"
-    chmod a+x "$f.temp"
-    mv "$f.temp" "$f"
-fi
-
-
-# Nu Html Checker. Needs Java.
-jar="$venv_dir/vnu.jar"
-f="$venv_dir/bin/vnu"
-if [ ! -f "$jar" ]; then
-    url="$github/validator/validator/releases/latest/download/vnu.jar"
-    curl -fLo "$jar.temp" "$url"
-    mv "$jar.temp" "$jar"
-fi
-cat >"$f" <<EOF
-#!/bin/sh
-exec java -jar "$PWD/$jar" "\$@"
-EOF
-chmod a+x "$f"
-
-
-# Git hooks. Relative symlinks, so edits apply without rerunning setup.
-if [ -d .git/hooks ]; then
-    for f in hooks/*; do
-        ln -sfn "../../$f" ".git/hooks/${f#hooks/}"
-    done
-fi
 
 
 # Environment manager.
+export UV_TOOL_DIR="$PWD/.venv/tools"
+export UV_TOOL_BIN_DIR="$PWD/.venv/bin"
 cat >.envrc <<EOF
-venv_dir='$venv_dir'
-if [ -d "\$venv_dir/bin" ]; then
-    export VIRTUAL_ENV="\$PWD/\$venv_dir"
-    PATH_add "\$VIRTUAL_ENV/bin"
-fi
+export UV_TOOL_DIR='$UV_TOOL_DIR'
+export UV_TOOL_BIN_DIR='$UV_TOOL_BIN_DIR'
+PATH_add "\$UV_TOOL_BIN_DIR"
 EOF
+
+
+# Nu Html Checker. Needs Java.
+jar="$PWD/.venv/vnu.jar"
+mkdir -p "$UV_TOOL_BIN_DIR"
+curl -fLo "$jar" https://github.com/validator/validator/releases/latest/download/vnu.jar
+printf '#!/bin/sh\nexec java -jar "%s" "$@"\n' "$jar" >"$UV_TOOL_BIN_DIR/vnu"
+chmod +x "$UV_TOOL_BIN_DIR/vnu"
+
+
+# Static Biome linter and formatter.
+url='https://github.com/biomejs/biome/releases/latest/download/biome-linux-x64-musl'
+curl -fLo "$UV_TOOL_BIN_DIR/biome" "$url"
+chmod +x "$UV_TOOL_BIN_DIR/biome"
+
+
+# Linters and Git hook.
+uv tool install prek
+"$UV_TOOL_BIN_DIR/prek" install
