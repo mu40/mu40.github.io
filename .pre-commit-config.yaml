@@ -7,7 +7,7 @@ repos:
         args: [--force-exclude]
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+    rev: v0.11.0.1-1
     hooks:
       - id: shellcheck
 
@@ -25,7 +25,7 @@ repos:
         files: \.(css|json)$
 
   - repo: https://github.com/djlint/djLint
-    rev: v1.54.1
+    rev: v1.54.2
     hooks:
       - id: djlint
         args: [--quiet]
